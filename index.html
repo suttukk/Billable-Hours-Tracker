@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billable Hours Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Recharts library -->
+    <script crossorigin src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    <!-- Babel to transpile JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-8">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } = Recharts;
+
+        // Colors for the pie chart
+        const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#FF8042', '#A3A3A3', '#EF4444', '#10B981', '#3B82F6'];
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+        // Main App component
+        const App = () => {
+          // State to hold the project data
+          const [data, setData] = useState([]);
+          // State to handle sorting of the projects
+          const [sortBy, setSortBy] = useState('none');
+
+          // useEffect hook to load data from local storage on initial render
+          useEffect(() => {
+            const savedData = localStorage.getItem('billableHoursTrackerData');
+            if (savedData) {
+              setData(JSON.parse(savedData));
+            } else {
+              // If no saved data, initialize with a few empty projects
+              setData([
+                { project: 'Project A', hours: [0, 0, 0, 0, 0] },
+                { project: 'Project B', hours: [0, 0, 0, 0, 0] },
+              ]);
+            }
+          }, []);
+
+          // useEffect hook to save data to local storage whenever 'data' state changes
+          useEffect(() => {
+            if (data.length > 0) {
+              localStorage.setItem('billableHoursTrackerData', JSON.stringify(data));
+            }
+          }, [data]);
+
+          // Function to calculate the total hours for each project
+          const calculateProjectTotals = () => {
+            return data.map(item => ({
+              ...item,
+              total: item.hours.reduce((sum, h) => sum + h, 0),
+            }));
+          };
+
+          // Function to calculate the total hours for each day
+          const calculateDailyTotals = () => {
+            if (data.length === 0) return [0, 0, 0, 0, 0];
+            return days.map((_, dayIndex) =>
+              data.reduce((sum, item) => sum + item.hours[dayIndex], 0)
+            );
+          };
+
+          // Function to sort the data based on the selected option
+          const getSortedData = () => {
+            const projectTotals = calculateProjectTotals();
+            if (sortBy === 'highToLow') {
+              return [...projectTotals].sort((a, b) => b.total - a.total);
+            }
+            if (sortBy === 'lowToHigh') {
+              return [...projectTotals].sort((a, b) => a.total - b.total);
+            }
+            return projectTotals;
+          };
+
+          const sortedData = getSortedData();
+
+          // Data for the pie chart
+          const pieChartData = calculateProjectTotals()
+            .filter(item => item.total > 0)
+            .map(item => ({ name: item.project, value: item.total }));
+
+          // Function to handle changes in hours input fields
+          const handleHoursChange = (projectIndex, dayIndex, value) => {
+            const newData = [...data];
+            // Find the original project index based on its name
+            const originalProjectIndex = newData.findIndex(item => item.project === sortedData[projectIndex].project);
+            if (originalProjectIndex !== -1) {
+              newData[originalProjectIndex].hours[dayIndex] = parseInt(value) || 0;
+              setData(newData);
+            }
+          };
+
+          // Function to add a new project row
+          const addProject = () => {
+            const newProjectName = `Project ${String.fromCharCode(65 + data.length)}`;
+            setData([...data, { project: newProjectName, hours: [0, 0, 0, 0, 0] }]);
+          };
+
+          return (
+            <div className="max-w-6xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-gray-200">
+              <header className="mb-8 text-center">
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Annual Billable Hours Tracker</h1>
+                <p className="text-lg text-gray-600">Financial Year: July 1, 2024 - June 30, 2025</p>
+              </header>
+
+              {/* Filters and Controls */}
+              <div className="mb-8 flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0">
+                <div className="flex items-center space-x-2">
+                  <label htmlFor="sort" className="text-gray-700 font-medium">Sort Projects:</label>
+                  <select
+                    id="sort"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="none">None</option>
+                    <option value="highToLow">Hours (High to Low)</option>
+                    <option value="lowToHigh">Hours (Low to High)</option>
+                  </select>
+                </div>
+                <button
+                  onClick={addProject}
+                  className="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200"
+                >
+                  Add New Project
+                </button>
+              </div>
+
+              {/* Main Content Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Spreadsheet Table */}
+                <div className="overflow-x-auto bg-gray-50 rounded-lg border border-gray-200">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-200 text-gray-700 uppercase text-xs sm:text-sm tracking-wider">
+                        <th className="p-3">Project</th>
+                        {days.map(day => (
+                          <th key={day} className="p-3 text-center">{day}</th>
+                        ))}
+                        <th className="p-3 text-right font-bold">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sortedData.map((item, projectIndex) => (
+                        <tr key={item.project} className="bg-white border-b border-gray-200 hover:bg-gray-50">
+                          <td className="p-3 font-semibold text-gray-800">{item.project}</td>
+                          {item.hours.map((hour, dayIndex) => (
+                            <td key={dayIndex} className="p-3 text-center">
+                              <input
+                                type="number"
+                                value={hour}
+                                onChange={(e) => handleHoursChange(projectIndex, dayIndex, e.target.value)}
+                                className="w-16 text-center border rounded-lg px-2 py-1 bg-gray-100 hover:bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                                min="0"
+                                max="8"
+                              />
+                            </td>
+                          ))}
+                          <td className="p-3 text-right font-bold text-gray-900">{item.total}</td>
+                        </tr>
+                      ))}
+                      {/* Daily Totals Row */}
+                      <tr className="bg-gray-100 border-t-2 border-gray-300 font-bold text-gray-900">
+                        <td className="p-3">Daily Total</td>
+                        {calculateDailyTotals().map((total, index) => (
+                          <td key={index} className="p-3 text-center">{total}</td>
+                        ))}
+                        <td className="p-3 text-right">{sortedData.reduce((sum, item) => sum + item.total, 0)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pie Chart Visualization */}
+                <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-md flex flex-col items-center justify-center">
+                  <h3 className="text-xl font-bold mb-4 text-gray-800">Project Hours Distribution</h3>
+                  {pieChartData.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <PieChart>
+                        <Pie
+                          data={pieChartData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          outerRadius={100}
+                          fill="#8884d8"
+                          labelLine={false}
+                          label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                        >
+                          {pieChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(value, name) => [`${value} hours`, name]} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-gray-500">No data to display in the chart.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
