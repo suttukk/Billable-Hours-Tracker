@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Billable Hours Tracker</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -11,8 +11,6 @@
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <!-- Recharts library -->
     <script crossorigin src="https://unpkg.com/recharts/umd/Recharts.js"></script>
-    <!-- Babel to transpile JSX -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
       body {
@@ -23,7 +21,7 @@
 <body class="bg-gray-100 p-4 sm:p-8">
     <div id="root"></div>
 
-    <script type="text/babel">
+    <script>
         const { useState, useEffect } = React;
         const { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } = Recharts;
 
@@ -112,116 +110,106 @@
           };
 
           return (
-            <div className="max-w-6xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-gray-200">
-              <header className="mb-8 text-center">
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Annual Billable Hours Tracker</h1>
-                <p className="text-lg text-gray-600">Financial Year: July 1, 2024 - June 30, 2025</p>
-              </header>
-
-              {/* Filters and Controls */}
-              <div className="mb-8 flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0">
-                <div className="flex items-center space-x-2">
-                  <label htmlFor="sort" className="text-gray-700 font-medium">Sort Projects:</label>
-                  <select
-                    id="sort"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="none">None</option>
-                    <option value="highToLow">Hours (High to Low)</option>
-                    <option value="lowToHigh">Hours (Low to High)</option>
-                  </select>
-                </div>
-                <button
-                  onClick={addProject}
-                  className="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200"
-                >
-                  Add New Project
-                </button>
-              </div>
-
-              {/* Main Content Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Spreadsheet Table */}
-                <div className="overflow-x-auto bg-gray-50 rounded-lg border border-gray-200">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-gray-200 text-gray-700 uppercase text-xs sm:text-sm tracking-wider">
-                        <th className="p-3">Project</th>
-                        {days.map(day => (
-                          <th key={day} className="p-3 text-center">{day}</th>
-                        ))}
-                        <th className="p-3 text-right font-bold">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortedData.map((item, projectIndex) => (
-                        <tr key={item.project} className="bg-white border-b border-gray-200 hover:bg-gray-50">
-                          <td className="p-3 font-semibold text-gray-800">{item.project}</td>
-                          {item.hours.map((hour, dayIndex) => (
-                            <td key={dayIndex} className="p-3 text-center">
-                              <input
-                                type="number"
-                                value={hour}
-                                onChange={(e) => handleHoursChange(projectIndex, dayIndex, e.target.value)}
-                                className="w-16 text-center border rounded-lg px-2 py-1 bg-gray-100 hover:bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-                                min="0"
-                                max="8"
-                              />
-                            </td>
-                          ))}
-                          <td className="p-3 text-right font-bold text-gray-900">{item.total}</td>
-                        </tr>
-                      ))}
-                      {/* Daily Totals Row */}
-                      <tr className="bg-gray-100 border-t-2 border-gray-300 font-bold text-gray-900">
-                        <td className="p-3">Daily Total</td>
-                        {calculateDailyTotals().map((total, index) => (
-                          <td key={index} className="p-3 text-center">{total}</td>
-                        ))}
-                        <td className="p-3 text-right">{sortedData.reduce((sum, item) => sum + item.total, 0)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Pie Chart Visualization */}
-                <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-md flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-bold mb-4 text-gray-800">Project Hours Distribution</h3>
-                  {pieChartData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <PieChart>
-                        <Pie
-                          data={pieChartData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={100}
-                          fill="#8884d8"
-                          labelLine={false}
-                          label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                        >
-                          {pieChartData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip formatter={(value, name) => [`${value} hours`, name]} />
-                      </PieChart>
-                    </ResponsiveContainer>
+            React.createElement("div", { className: "max-w-6xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-gray-200" },
+              React.createElement("header", { className: "mb-8 text-center" },
+                React.createElement("h1", { className: "text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2" }, "Annual Billable Hours Tracker"),
+                React.createElement("p", { className: "text-lg text-gray-600" }, "Financial Year: July 1, 2024 - June 30, 2025")
+              ),
+              React.createElement("div", { className: "mb-8 flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0" },
+                React.createElement("div", { className: "flex items-center space-x-2" },
+                  React.createElement("label", { htmlFor: "sort", className: "text-gray-700 font-medium" }, "Sort Projects:"),
+                  React.createElement("select", {
+                    id: "sort",
+                    value: sortBy,
+                    onChange: (e) => setSortBy(e.target.value),
+                    className: "px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  },
+                    React.createElement("option", { value: "none" }, "None"),
+                    React.createElement("option", { value: "highToLow" }, "Hours (High to Low)"),
+                    React.createElement("option", { value: "lowToHigh" }, "Hours (Low to High)")
+                  )
+                ),
+                React.createElement("button", {
+                  onClick: addProject,
+                  className: "px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200"
+                }, "Add New Project")
+              ),
+              React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-2 gap-8" },
+                React.createElement("div", { className: "overflow-x-auto bg-gray-50 rounded-lg border border-gray-200" },
+                  React.createElement("table", { className: "w-full text-left border-collapse" },
+                    React.createElement("thead", null,
+                      React.createElement("tr", { className: "bg-gray-200 text-gray-700 uppercase text-xs sm:text-sm tracking-wider" },
+                        React.createElement("th", { className: "p-3" }, "Project"),
+                        days.map(day => (
+                          React.createElement("th", { key: day, className: "p-3 text-center" }, day)
+                        )),
+                        React.createElement("th", { className: "p-3 text-right font-bold" }, "Total")
+                      )
+                    ),
+                    React.createElement("tbody", null,
+                      sortedData.map((item, projectIndex) => (
+                        React.createElement("tr", { key: item.project, className: "bg-white border-b border-gray-200 hover:bg-gray-50" },
+                          React.createElement("td", { className: "p-3 font-semibold text-gray-800" }, item.project),
+                          item.hours.map((hour, dayIndex) => (
+                            React.createElement("td", { key: dayIndex, className: "p-3 text-center" },
+                              React.createElement("input", {
+                                type: "number",
+                                value: hour,
+                                onChange: (e) => handleHoursChange(projectIndex, dayIndex, e.target.value),
+                                className: "w-16 text-center border rounded-lg px-2 py-1 bg-gray-100 hover:bg-white focus:outline-none focus:ring-1 focus:ring-blue-400",
+                                min: "0",
+                                max: "8"
+                              })
+                            )
+                          )),
+                          React.createElement("td", { className: "p-3 text-right font-bold text-gray-900" }, item.total)
+                        )
+                      )),
+                      React.createElement("tr", { className: "bg-gray-100 border-t-2 border-gray-300 font-bold text-gray-900" },
+                        React.createElement("td", { className: "p-3" }, "Daily Total"),
+                        calculateDailyTotals().map((total, index) => (
+                          React.createElement("td", { key: index, className: "p-3 text-center" }, total)
+                        )),
+                        React.createElement("td", { className: "p-3 text-right" }, sortedData.reduce((sum, item) => sum + item.total, 0))
+                      )
+                    )
+                  )
+                ),
+                React.createElement("div", { className: "bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-md flex flex-col items-center justify-center" },
+                  React.createElement("h3", { className: "text-xl font-bold mb-4 text-gray-800" }, "Project Hours Distribution"),
+                  pieChartData.length > 0 ? (
+                    React.createElement(ResponsiveContainer, { width: "100%", height: 300 },
+                      React.createElement(PieChart, null,
+                        React.createElement(Pie, {
+                          data: pieChartData,
+                          dataKey: "value",
+                          nameKey: "name",
+                          cx: "50%",
+                          cy: "50%",
+                          outerRadius: 100,
+                          fill: "#8884d8",
+                          labelLine: false,
+                          label: ({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`
+                        },
+                          pieChartData.map((entry, index) => (
+                            React.createElement(Cell, { key: `cell-${index}`, fill: COLORS[index % COLORS.length] })
+                          ))
+                        ),
+                        React.createElement(Tooltip, { formatter: (value, name) => [`${value} hours`, name] })
+                      )
+                    )
                   ) : (
-                    <p className="text-gray-500">No data to display in the chart.</p>
-                  )}
-                </div>
-              </div>
-            </div>
+                    React.createElement("p", { className: "text-gray-500" }, "No data to display in the chart.")
+                  )
+                )
+              )
+            )
           );
         };
 
         const container = document.getElementById('root');
         const root = ReactDOM.createRoot(container);
-        root.render(<App />);
+        root.render(React.createElement(App, null));
     </script>
 </body>
 </html>
